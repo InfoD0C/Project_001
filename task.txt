@@ -1,0 +1,14 @@
+REST API
+
+1-Get /login
+2-POST /signup
+
+3-GET /user/:id
+4-GET /api/user/:id  api to get the details
+
+PATCH /user/:id update the user 
+PATCH /api/user/:id api to updat the user 
+
+DELETE /user/:id delete the user with id 
+DELETE /api/user/:id delete the user with id 
+

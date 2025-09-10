@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Create New User</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: #111827;
+      color: #fff;
+      transform: translateY(40px);
+      opacity: 0;
+      transition: all 0.28s ease;
+      z-index: 1000;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { background: #ef4444; }
+    .toast.success { background: #10b981; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-6">
+<button 
+  class="fixed top-4 right-4 bg-indigo-600 text-white px-4 py-2 rounded-lg shadow-lg hover:bg-indigo-700 transition" onclick="window.location.href='/'">
+  Log In
+</button>
+  <div class="w-full max-w-md bg-white rounded-xl shadow-md p-6">
+    <h1 class="text-2xl font-semibold text-gray-800 mb-4 text-center">Create New User</h1>
+
+    <form id="newuser-form" class="space-y-4">
+      <div>
+        <label for="first_name" class="block text-sm font-medium text-gray-700 mb-1">First name</label>
+        <input id="first_name" name="first_name" required
+               class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+      </div>
+
+      <div>
+        <label for="last_name" class="block text-sm font-medium text-gray-700 mb-1">Last name</label>
+        <input id="last_name" name="last_name" required
+               class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+        <input id="email" name="email" type="email" required
+               class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+      </div>
+
+      <div>
+        <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+        <input id="password" name="password" type="password" required
+               class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" />
+      </div>
+
+      <div class="flex items-center justify-between">
+        <button id="submit-btn" type="submit"
+                class="w-full bg-indigo-600 text-white py-2 rounded-lg font-medium hover:bg-indigo-700 transition disabled:opacity-60">
+          Create account
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const form = document.getElementById('newuser-form');
+    const toast = document.getElementById('toast');
+    const submitBtn = document.getElementById('submit-btn');
+
+    function showToast(message, type = 'success') {
+      toast.textContent = message;
+      toast.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+
+      const payload = {
+        first_name: document.getElementById('first_name').value.trim(),
+        last_name:  document.getElementById('last_name').value.trim(),
+        email:      document.getElementById('email').value.trim(),
+        password:   document.getElementById('password').value
+      };
+
+      try {
+        const resp = await fetch('/newuser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          // try to read error message if server sent JSON
+          let errText = 'Failed to create user';
+          try {
+            const errData = await resp.json();
+            if (errData && errData.error) errText = errData.error;
+          } catch (_) {}
+          showToast(errText, 'error');
+          return;
+        }
+
+        const newUser = await resp.json();
+        showToast('User created', 'success');
+
+        // if backend returns an id, redirect to details page
+        if (newUser && newUser.id) {
+          // wait a tiny moment so user sees the toast
+          setTimeout(() => {
+            window.location.href = `details.html?userid=${encodeURIComponent(newUser.id)}`;
+          }, 1000);
+        
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Network error. Please try again.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
